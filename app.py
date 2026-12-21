@@ -33,7 +33,7 @@ def show_sources(hits, info: dict) -> None:
             link = github_url(info, chunk.path, chunk.start_line, chunk.end_line)
             what = f" · {chunk.kind} `{chunk.symbol}`" if chunk.symbol else ""
             st.markdown(f"**[{n}]** [{chunk.path} L{chunk.start_line}-{chunk.end_line}]({link})"
-                        f"{what} · similarity {score:.2f}")
+                        f"{what} · retrieval score {score:.3f}")
             st.code(chunk.text, language=chunk.language, line_numbers=True)
 
 
