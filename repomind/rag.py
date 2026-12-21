@@ -7,7 +7,6 @@ like [1] or [2], so every claim can be checked against real code.
 
 from typing import Iterator
 
-import groq
 
 from . import config
 from .chunking import Chunk
@@ -46,6 +45,8 @@ def build_messages(repo: str, question: str, hits: list[tuple[Chunk, float]],
 
 def stream_answer(messages: list[dict], api_key: str) -> Iterator[str]:
     """Yield the answer piece by piece as the model generates it."""
+    import groq  # lazy: prompt building and tests do not need the SDK
+
     client = groq.Groq(api_key=api_key)
     stream = client.chat.completions.create(
         model=config.LLM_MODEL,

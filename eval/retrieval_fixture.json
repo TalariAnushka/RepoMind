@@ -1,0 +1,109 @@
+{
+  "cases": [
+    {
+      "question": "Where is validate_refresh_token defined and what does it check?",
+      "relevant": [
+        "auth.py:validate_refresh_token"
+      ]
+    },
+    {
+      "question": "How are expired refresh tokens handled?",
+      "relevant": [
+        "auth.py:validate_refresh_token"
+      ]
+    },
+    {
+      "question": "How does the database retry logic back off between attempts?",
+      "relevant": [
+        "db.py:retry_query"
+      ]
+    },
+    {
+      "question": "How is a user's cached data cleared?",
+      "relevant": [
+        "cache.py:invalidate"
+      ]
+    },
+    {
+      "question": "What happens when an API validation error occurs?",
+      "relevant": [
+        "api.py:error_handler"
+      ]
+    },
+    {
+      "question": "How are refunds issued for a charge?",
+      "relevant": [
+        "billing.py:refund"
+      ]
+    },
+    {
+      "question": "How is the request rate limit enforced per client?",
+      "relevant": [
+        "api.py:rate_limit"
+      ]
+    },
+    {
+      "question": "Where is the welcome email sent from?",
+      "relevant": [
+        "jobs.py:send_email"
+      ]
+    },
+    {
+      "question": "What protects the service from abuse by a single client making too many requests?",
+      "relevant": [
+        "api.py:rate_limit"
+      ]
+    }
+  ],
+  "corpus": [
+    {
+      "id": "auth.py:validate_refresh_token",
+      "text": "File: auth.py\nFunction: validate_refresh_token\ndef validate_refresh_token(token):\n    payload = decode_jwt(token)\n    if payload['exp'] < time.time():\n        raise TokenExpired('refresh token has expired')\n    return payload['user_id']"
+    },
+    {
+      "id": "auth.py:hash_password",
+      "text": "File: auth.py\nFunction: hash_password\ndef hash_password(password):\n    salt = secrets.token_bytes(16)\n    return bcrypt.hashpw(password.encode(), salt)"
+    },
+    {
+      "id": "db.py:retry_query",
+      "text": "File: db.py\nFunction: retry_query\ndef retry_query(sql, attempts=3):\n    for attempt in range(attempts):\n        try:\n            return connection.execute(sql)\n        except OperationalError:\n            time.sleep(2 ** attempt)  # exponential backoff between retries"
+    },
+    {
+      "id": "db.py:connection_pool",
+      "text": "File: db.py\nClass: ConnectionPool\nclass ConnectionPool:\n    def __init__(self, size=10):\n        self.pool = Queue(maxsize=size)\n    def acquire(self):\n        return self.pool.get()"
+    },
+    {
+      "id": "cache.py:invalidate",
+      "text": "File: cache.py\nFunction: invalidate_user_cache\ndef invalidate_user_cache(user_id):\n    redis.delete(f'user:{user_id}')\n    redis.delete(f'user:{user_id}:sessions')"
+    },
+    {
+      "id": "cache.py:get_or_set",
+      "text": "File: cache.py\nFunction: get_or_set\ndef get_or_set(key, loader, ttl=300):\n    value = redis.get(key)\n    if value is None:\n        value = loader()\n        redis.setex(key, ttl, value)\n    return value"
+    },
+    {
+      "id": "api.py:error_handler",
+      "text": "File: api.py\nFunction: handle_api_error\ndef handle_api_error(exc):\n    if isinstance(exc, ValidationError):\n        return jsonify(error=str(exc)), 422\n    return jsonify(error='internal error'), 500"
+    },
+    {
+      "id": "api.py:rate_limit",
+      "text": "File: api.py\nFunction: rate_limit\ndef rate_limit(limit=100, window=60):\n    # allow at most `limit` requests per client IP in each window\n    key = f'rate:{request.remote_addr}'\n    count = redis.incr(key)"
+    },
+    {
+      "id": "billing.py:charge_card",
+      "text": "File: billing.py\nFunction: charge_card\ndef charge_card(customer, amount_cents):\n    return stripe.Charge.create(customer=customer, amount=amount_cents, currency='usd')"
+    },
+    {
+      "id": "billing.py:refund",
+      "text": "File: billing.py\nFunction: issue_refund\ndef issue_refund(charge_id):\n    return stripe.Refund.create(charge=charge_id)"
+    },
+    {
+      "id": "jobs.py:send_email",
+      "text": "File: jobs.py\nFunction: send_welcome_email\ndef send_welcome_email(user):\n    mailer.send(to=user.email, subject='Welcome', template='welcome')"
+    },
+    {
+      "id": "config.py:settings",
+      "text": "File: config.py\nModule settings\nDEBUG = os.getenv('DEBUG', 'false') == 'true'\nDATABASE_URL = os.getenv('DATABASE_URL')\nMAX_UPLOAD_BYTES = 10_000_000"
+    }
+  ],
+  "description": "Small hand-labelled fixture for exercising the retrieval evaluation harness offline. The corpus is synthetic example code written for this fixture; results here demonstrate the harness and catch ranking regressions, they are not a measure of retrieval quality on real repositories."
+}

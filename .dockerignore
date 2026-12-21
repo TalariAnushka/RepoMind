@@ -1,0 +1,14 @@
+.git
+.github
+.env
+.streamlit/secrets.toml
+data/
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/
+eval/
+README.md
+LICENSE
